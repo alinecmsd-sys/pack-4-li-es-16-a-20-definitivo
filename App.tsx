@@ -1,14 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, Component, ErrorInfo, ReactNode } from 'react';
 import { lessons, exercises } from './data';
 import LessonView from './components/LessonView';
 import ExerciseView from './components/ExerciseView';
-import { Menu, X, GraduationCap, ChevronRight, Layout } from 'lucide-react';
+import { Menu, X, GraduationCap, ChevronRight, Layout, AlertTriangle } from 'lucide-react';
+
+// Error Boundary to catch crashes and avoid white screen
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: Error | null }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("Uncaught error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-red-50 p-4">
+          <div className="bg-white p-8 rounded-xl shadow-lg max-w-md text-center border border-red-100">
+            <AlertTriangle className="mx-auto text-red-500 mb-4" size={48} />
+            <h1 className="text-xl font-bold text-slate-800 mb-2">Something went wrong</h1>
+            <p className="text-slate-600 mb-4">The application encountered an error.</p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
+            >
+              Reload App
+            </button>
+            {this.state.error && (
+              <pre className="mt-4 p-2 bg-slate-100 rounded text-xs text-left overflow-auto max-h-32 text-slate-500">
+                {this.state.error.toString()}
+              </pre>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Use a simple union type for routing state
 type ViewState = { type: 'lesson'; id: string } | { type: 'exercises' };
 
-const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<ViewState>({ type: 'lesson', id: lessons[0].id });
+const MainApp: React.FC = () => {
+  // Determine initial state safely
+  const initialLessonId = lessons.length > 0 ? lessons[0].id : '';
+  const [currentView, setCurrentView] = useState<ViewState>(
+    initialLessonId ? { type: 'lesson', id: initialLessonId } : { type: 'exercises' }
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const activeLesson = currentView.type === 'lesson' 
@@ -94,12 +140,15 @@ const App: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-8 lg:p-12 overflow-x-hidden">
-        {currentView.type === 'lesson' && activeLesson && (
+      <main className="flex-1 p-4 md:p-8 lg:p-12 overflow-x-hidden min-h-[calc(100vh-64px)] md:min-h-screen">
+        {currentView.type === 'lesson' && activeLesson ? (
           <LessonView lesson={activeLesson} />
-        )}
-        {currentView.type === 'exercises' && (
+        ) : currentView.type === 'exercises' ? (
           <ExerciseView exercises={exercises} />
+        ) : (
+          <div className="flex items-center justify-center h-full text-slate-400">
+            Select a lesson to begin
+          </div>
         )}
       </main>
 
@@ -111,6 +160,14 @@ const App: React.FC = () => {
         />
       )}
     </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <ErrorBoundary>
+      <MainApp />
+    </ErrorBoundary>
   );
 };
 
