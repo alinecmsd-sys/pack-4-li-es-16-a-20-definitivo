@@ -1,0 +1,117 @@
+import React, { useState } from 'react';
+import { lessons, exercises } from './data';
+import LessonView from './components/LessonView';
+import ExerciseView from './components/ExerciseView';
+import { Menu, X, GraduationCap, ChevronRight, Layout } from 'lucide-react';
+
+// Use a simple union type for routing state
+type ViewState = { type: 'lesson'; id: string } | { type: 'exercises' };
+
+const App: React.FC = () => {
+  const [currentView, setCurrentView] = useState<ViewState>({ type: 'lesson', id: lessons[0].id });
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const activeLesson = currentView.type === 'lesson' 
+    ? lessons.find(l => l.id === currentView.id) 
+    : null;
+
+  const navigateToLesson = (id: string) => {
+    setCurrentView({ type: 'lesson', id });
+    setIsMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToExercises = () => {
+    setCurrentView({ type: 'exercises' });
+    setIsMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#f8fafc]">
+      {/* Mobile Header */}
+      <header className="md:hidden bg-indigo-700 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-md">
+        <div className="flex items-center gap-2 font-bold text-lg">
+          <GraduationCap />
+          <span>English Pack 4</span>
+        </div>
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+          {isMobileMenuOpen ? <X /> : <Menu />}
+        </button>
+      </header>
+
+      {/* Sidebar Navigation */}
+      <aside className={`
+        fixed md:sticky top-0 h-screen w-64 bg-white border-r border-slate-200 flex flex-col z-10 transition-transform duration-300 ease-in-out
+        ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+      `}>
+        <div className="p-6 border-b border-slate-100 hidden md:flex items-center gap-2 text-indigo-700">
+           <GraduationCap size={28} />
+           <h1 className="font-bold text-xl tracking-tight">English Pack 4</h1>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-4 space-y-2">
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 mt-2">Lessons</div>
+          {lessons.map((lesson) => (
+            <button
+              key={lesson.id}
+              onClick={() => navigateToLesson(lesson.id)}
+              className={`w-full text-left p-3 rounded-lg flex items-center justify-between group transition-all ${
+                currentView.type === 'lesson' && currentView.id === lesson.id
+                  ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              }`}
+            >
+              <div className="flex flex-col">
+                <span className="font-semibold text-sm">{lesson.title}</span>
+                <span className="text-xs opacity-80 truncate w-32">{lesson.subTitle}</span>
+              </div>
+              {currentView.type === 'lesson' && currentView.id === lesson.id && (
+                <ChevronRight size={16} className="text-indigo-500" />
+              )}
+            </button>
+          ))}
+
+          <div className="my-4 border-t border-slate-100"></div>
+
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">Practice</div>
+          <button
+             onClick={navigateToExercises}
+             className={`w-full text-left p-3 rounded-lg flex items-center gap-3 transition-all ${
+                currentView.type === 'exercises'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+             }`}
+          >
+            <Layout size={18} />
+            <span className="font-semibold">Exercises</span>
+          </button>
+        </nav>
+
+        <div className="p-4 border-t border-slate-100 text-center">
+          <p className="text-xs text-slate-400">Lessons 16-20</p>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 p-4 md:p-8 lg:p-12 overflow-x-hidden">
+        {currentView.type === 'lesson' && activeLesson && (
+          <LessonView lesson={activeLesson} />
+        )}
+        {currentView.type === 'exercises' && (
+          <ExerciseView exercises={exercises} />
+        )}
+      </main>
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black/20 z-0 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default App;
